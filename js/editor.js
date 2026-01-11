@@ -25,6 +25,14 @@ class EditorManager {
     bindEvents() {
         // Format buttons
         document.querySelectorAll('.format-btn').forEach(btn => {
+            // Use mousedown to execute command before focus is lost
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                const command = btn.dataset.command;
+                this.executeCommand(command);
+            });
+            
+            // Also handle click as fallback for accessibility
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 const command = btn.dataset.command;
@@ -32,14 +40,46 @@ class EditorManager {
             });
         });
 
-        // Heading select
-        document.getElementById('headingSelect').addEventListener('change', (e) => {
+        // Heading select - use mousedown to prevent focus loss
+        const headingSelect = document.getElementById('headingSelect');
+        headingSelect.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            // Store current selection
+            const selection = window.getSelection();
+            const range = selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
+            
+            // Allow the dropdown to open
+            setTimeout(() => {
+                headingSelect.focus();
+            }, 0);
+        });
+        
+        headingSelect.addEventListener('change', (e) => {
             this.executeHeading(e.target.value);
+            // Refocus the active contentEditable element
+            const activeElement = document.querySelector('.task-box-content:focus');
+            if (activeElement) {
+                activeElement.focus();
+            }
         });
 
-        // Text color input
-        document.getElementById('textColor').addEventListener('input', (e) => {
+        // Text color input - use mousedown to prevent focus loss
+        const textColorInput = document.getElementById('textColor');
+        textColorInput.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            // Store current selection before opening color picker
+        });
+        
+        textColorInput.addEventListener('input', (e) => {
             this.executeColor(e.target.value);
+        });
+        
+        textColorInput.addEventListener('change', (e) => {
+            // Refocus the active contentEditable element after color selection
+            const activeElement = document.querySelector('.task-box-content:focus');
+            if (activeElement) {
+                activeElement.focus();
+            }
         });
 
         // Update button states on selection change
@@ -70,8 +110,15 @@ class EditorManager {
      * @param {string} command - Command to execute
      */
     executeCommand(command) {
+        // Execute the formatting command
         document.execCommand(command, false, null);
         this.updateButtonStates();
+        
+        // Refocus the active contentEditable element to keep it focused
+        const activeElement = document.activeElement;
+        if (activeElement && activeElement.isContentEditable) {
+            activeElement.focus();
+        }
     }
 
     /**
