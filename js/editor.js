@@ -9,6 +9,8 @@ class EditorManager {
     constructor() {
         this.toolbar = document.getElementById('formatToolbar');
         this.isToolbarVisible = false;
+        this.savedSelection = null;
+        this.savedActiveElement = null;
         this.init();
     }
 
@@ -62,6 +64,48 @@ class EditorManager {
                 activeElement.focus();
             }
         });
+
+        // Font select - use mousedown to prevent focus loss
+        const fontSelect = document.getElementById('fontSelect');
+        if (fontSelect) {
+            fontSelect.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                // Store current selection before opening dropdown
+                this.savedSelection = this.saveSelection();
+                this.savedActiveElement = document.activeElement;
+            });
+
+            fontSelect.addEventListener('focus', (e) => {
+                // Save selection when dropdown receives focus
+                this.savedSelection = this.saveSelection();
+                this.savedActiveElement = document.querySelector('.task-box-content:focus');
+            });
+
+            fontSelect.addEventListener('change', (e) => {
+                const selectedFont = e.target.value;
+                
+                // Restore selection before applying font
+                if (this.savedSelection) {
+                    this.restoreSelection(this.savedSelection);
+                }
+                
+                // Apply the font
+                this.executeFont(selectedFont);
+                
+                // Refocus the previously active contentEditable element
+                if (this.savedActiveElement) {
+                    this.savedActiveElement.focus();
+                    // Restore selection again after refocusing
+                    if (this.savedSelection) {
+                        this.restoreSelection(this.savedSelection);
+                    }
+                }
+                
+                // Clear saved selection
+                this.savedSelection = null;
+                this.savedActiveElement = null;
+            });
+        }
 
         // Text color input - use mousedown to prevent focus loss
         const textColorInput = document.getElementById('textColor');
@@ -140,8 +184,13 @@ class EditorManager {
         // Get the currently focused contentEditable element
         const activeElement = document.activeElement;
         
-        // Execute the formatting command
-        document.execCommand(command, false, null);
+        // Special handling for list commands
+        if (command === 'insertUnorderedList' || command === 'insertOrderedList') {
+            this.executeListCommand(command, savedRange, activeElement);
+        } else {
+            // Standard command execution for other formatting
+            document.execCommand(command, false, null);
+        }
         
         // Restore the selection
         this.restoreSelection(savedRange);
@@ -152,6 +201,24 @@ class EditorManager {
         }
         
         this.updateButtonStates();
+    }
+
+    /**
+     * Execute list command with fallback
+     * @param {string} command - List command (insertUnorderedList or insertOrderedList)
+     * @param {Range} savedRange - Saved selection range
+     * @param {HTMLElement} activeElement - Currently focused element
+     */
+    executeListCommand(command, savedRange, activeElement) {
+        // Try standard execCommand first
+        const result = document.execCommand(command, false, null);
+        
+        if (!result) {
+            // Fallback: manually insert list HTML
+            const listTag = command === 'insertUnorderedList' ? 'ul' : 'ol';
+            const listHTML = `<${listTag}><li></li></${listTag}>`;
+            document.execCommand('insertHTML', false, listHTML);
+        }
     }
 
     /**
@@ -169,6 +236,40 @@ class EditorManager {
      */
     executeColor(color) {
         document.execCommand('foreColor', false, color);
+    }
+
+    /**
+     * Execute font command
+     * @param {string} fontFamily - Font family value
+     */
+    executeFont(fontFamily) {
+        // Try standard execCommand first
+        const result = document.execCommand('fontName', false, fontFamily);
+        
+        if (!result) {
+            // Fallback: Apply font using insertHTML
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0);
+                const selectedText = range.toString();
+                
+                if (selectedText) {
+                    // Apply font to selected text
+                    const span = document.createElement('span');
+                    span.style.fontFamily = fontFamily;
+                    span.textContent = selectedText;
+                    
+                    document.execCommand('insertHTML', false, span.outerHTML);
+                } else {
+                    // For empty selection, insert a span with the font
+                    const span = document.createElement('span');
+                    span.style.fontFamily = fontFamily;
+                    span.innerHTML = '&nbsp;';
+                    
+                    document.execCommand('insertHTML', false, span.outerHTML);
+                }
+            }
+        }
     }
 
     /**
@@ -207,6 +308,36 @@ class EditorManager {
         }
 
         document.getElementById('headingSelect').value = currentBlock;
+        
+        // Update font select to show current font
+        const fontSelect = document.getElementById('fontSelect');
+        if (fontSelect && selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            let container = range.commonAncestorContainer;
+            
+            // If selection is a text node, get its parent
+            if (container.nodeType === Node.TEXT_NODE) {
+                container = container.parentElement;
+            }
+            
+            // Get the computed font family
+            const computedStyle = window.getComputedStyle(container);
+            const currentFont = computedStyle.fontFamily;
+            
+            // Try to match with one of the font options
+            const fontOptions = Array.from(fontSelect.options);
+            const matchingOption = fontOptions.find(option => {
+                const optionFont = option.value.toLowerCase().replace(/['"]/g, '');
+                const currentFontLower = currentFont.toLowerCase().replace(/['"]/g, '');
+                // Check if the current font contains the option font or vice versa
+                return currentFontLower.includes(optionFont) ||
+                       optionFont.includes(currentFontLower.split(',')[0].trim());
+            });
+            
+            if (matchingOption) {
+                fontSelect.value = matchingOption.value;
+            }
+        }
     }
 
     /**
