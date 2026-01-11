@@ -72,7 +72,8 @@ class EditorManager {
                 e.preventDefault();
                 // Store current selection before opening dropdown
                 this.savedSelection = this.saveSelection();
-                this.savedActiveElement = document.querySelector('.task-box-content:focus');
+                // Save the currently focused contentEditable element
+                this.savedActiveElement = document.activeElement;
                 
                 // Allow the dropdown to open by focusing it in the next tick
                 setTimeout(() => {
@@ -81,9 +82,9 @@ class EditorManager {
             });
 
             fontSelect.addEventListener('focus', (e) => {
-                // Save selection when dropdown receives focus
+                // Only save selection, don't overwrite savedActiveElement
+                // The mousedown event already captured the correct element reference
                 this.savedSelection = this.saveSelection();
-                this.savedActiveElement = document.querySelector('.task-box-content:focus');
             });
 
             fontSelect.addEventListener('change', (e) => {
@@ -106,7 +107,7 @@ class EditorManager {
                     }
                 }
                 
-                // Clear saved selection
+                // Clear saved values
                 this.savedSelection = null;
                 this.savedActiveElement = null;
             });
