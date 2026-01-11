@@ -201,11 +201,15 @@ class TaskManager {
         // Content events
         content.addEventListener('focus', () => {
             this.selectTask(task.id);
-            editor.showToolbar();
+            if (window.editor) {
+                window.editor.showToolbar();
+            }
         });
 
         content.addEventListener('blur', () => {
-            editor.hideToolbar();
+            if (window.editor) {
+                window.editor.hideToolbar();
+            }
             this.updateTaskContent(task.id, content.innerHTML);
         });
 

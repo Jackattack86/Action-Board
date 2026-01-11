@@ -161,5 +161,8 @@ class EditorManager {
     }
 }
 
-// Create global editor manager instance
-const editor = new EditorManager();
+// Create global editor manager instance after DOM is ready
+let editor;
+document.addEventListener('DOMContentLoaded', () => {
+    editor = new EditorManager();
+});
