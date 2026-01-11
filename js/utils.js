@@ -269,6 +269,7 @@ function validateTask(task) {
         typeof task.profileId === 'string' &&
         typeof task.title === 'string' &&
         typeof task.content === 'string' &&
+        (typeof task.status === 'string' || typeof task.status === 'undefined') &&
         typeof task.x === 'number' &&
         typeof task.y === 'number' &&
         typeof task.width === 'number' &&
