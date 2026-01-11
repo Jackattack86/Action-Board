@@ -42,49 +42,49 @@ class EditorManager {
             });
         });
 
-        // Heading select - use mousedown to prevent focus loss
+        // Heading select - save selection before dropdown opens
         const headingSelect = document.getElementById('headingSelect');
-        headingSelect.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            // Store current selection
-            const selection = window.getSelection();
-            const range = selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
-            
-            // Allow the dropdown to open
-            setTimeout(() => {
-                headingSelect.focus();
-            }, 0);
-        });
-        
-        headingSelect.addEventListener('change', (e) => {
-            this.executeHeading(e.target.value);
-            // Refocus the active contentEditable element
-            const activeElement = document.querySelector('.task-box-content:focus');
-            if (activeElement) {
-                activeElement.focus();
-            }
-        });
-
-        // Font select - use mousedown to prevent focus loss
-        const fontSelect = document.getElementById('fontSelect');
-        if (fontSelect) {
-            fontSelect.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                // Store current selection before opening dropdown
+        if (headingSelect) {
+            headingSelect.addEventListener('mousedown', (e) => {
+                // Save current selection before opening dropdown
                 this.savedSelection = this.saveSelection();
                 // Save the currently focused contentEditable element
                 this.savedActiveElement = document.activeElement;
-                
-                // Allow the dropdown to open by focusing it in the next tick
-                setTimeout(() => {
-                    fontSelect.focus();
-                }, 0);
             });
+        }
+        
+        headingSelect.addEventListener('change', (e) => {
+            // Restore selection before applying heading
+            if (this.savedSelection) {
+                this.restoreSelection(this.savedSelection);
+            }
+            
+            this.executeHeading(e.target.value);
+            
+            // Refocus previously active contentEditable element
+            if (this.savedActiveElement) {
+                this.savedActiveElement.focus();
+                // Restore selection again after refocusing
+                if (this.savedSelection) {
+                    this.restoreSelection(this.savedSelection);
+                }
+            }
+            
+            // Clear saved values
+            this.savedSelection = null;
+            this.savedActiveElement = null;
+        });
 
-            fontSelect.addEventListener('focus', (e) => {
-                // Only save selection, don't overwrite savedActiveElement
-                // The mousedown event already captured the correct element reference
+        // Font select - save selection before dropdown opens
+        const fontSelect = document.getElementById('fontSelect');
+        if (fontSelect) {
+            // Save selection on mousedown (before dropdown opens)
+            // Don't prevent default - allow the dropdown to open normally
+            fontSelect.addEventListener('mousedown', (e) => {
+                // Save current selection before opening dropdown
                 this.savedSelection = this.saveSelection();
+                // Save the currently focused contentEditable element
+                this.savedActiveElement = document.activeElement;
             });
 
             fontSelect.addEventListener('change', (e) => {
