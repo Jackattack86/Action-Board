@@ -316,6 +316,28 @@ body {
     color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    cursor: text;
+    user-select: text;
+    outline: none;
+    border-radius: 3px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    transition: background-color 0.2s ease;
+}
+
+.task-box-title:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.task-box-title:focus {
+    background-color: var(--surface);
+    box-shadow: 0 0 0 2px var(--primary-color);
+    text-transform: none;
+}
+
+.task-box-title:empty:before {
+    content: 'Task';
+    color: var(--text-secondary);
 }
 
 .task-box-actions {

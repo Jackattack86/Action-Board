@@ -22,9 +22,10 @@ class DragManager {
      * @param {Object} task - Task object
      */
     startDrag(e, element, task) {
-        // Don't start drag if clicking on content or buttons
-        if (e.target.classList.contains('task-box-content') || 
-            e.target.classList.contains('task-box-action-btn')) {
+        // Don't start drag if clicking on content, buttons, or editing title
+        if (e.target.classList.contains('task-box-content') ||
+            e.target.classList.contains('task-box-action-btn') ||
+            e.target.classList.contains('task-box-title')) {
             return;
         }
 

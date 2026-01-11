@@ -144,7 +144,33 @@ class TaskManager {
 
         const title = document.createElement('span');
         title.className = 'task-box-title';
+        title.contentEditable = true;
         title.textContent = task.title;
+        title.dataset.taskId = task.id;
+
+        // Title editing events
+        title.addEventListener('focus', () => {
+            this.selectTask(task.id);
+        });
+
+        title.addEventListener('blur', () => {
+            this.updateTaskTitle(task.id, title.textContent);
+        });
+
+        title.addEventListener('input', debounce(() => {
+            this.updateTaskTitle(task.id, title.textContent);
+        }, 500));
+
+        title.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                title.blur();
+            }
+        });
+
+        title.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
 
         const actions = document.createElement('div');
         actions.className = 'task-box-actions';
@@ -198,7 +224,7 @@ class TaskManager {
 
         // Box click event
         box.addEventListener('mousedown', (e) => {
-            if (e.target === box || e.target === header || e.target === title) {
+            if (e.target === box || e.target === header) {
                 this.selectTask(task.id);
                 dragManager.startDrag(e, box, task);
             }
@@ -319,6 +345,29 @@ class TaskManager {
             task.lastModified = getCurrentTimestamp();
             storage.updateTask(task);
             profileManager.updateLastModified();
+        }
+    }
+
+    /**
+     * Update task title
+     * @param {string} taskId - Task ID
+     * @param {string} title - New title
+     */
+    updateTaskTitle(taskId, title) {
+        const task = this.getTaskById(taskId);
+        if (task) {
+            // Trim and use default title if empty
+            const newTitle = title.trim() || 'Task';
+            task.title = newTitle;
+            task.lastModified = getCurrentTimestamp();
+            storage.updateTask(task);
+            profileManager.updateLastModified();
+
+            // Update UI if needed (already updated via contentEditable)
+            const titleElement = document.querySelector(`.task-box-title[data-task-id="${taskId}"]`);
+            if (titleElement && titleElement.textContent !== newTitle) {
+                titleElement.textContent = newTitle;
+            }
         }
     }
 
