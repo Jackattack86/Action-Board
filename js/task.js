@@ -206,7 +206,12 @@ class TaskManager {
             }
         });
 
-        content.addEventListener('blur', () => {
+        content.addEventListener('blur', (e) => {
+            // Don't hide if focus is moving to the format toolbar
+            if (e.relatedTarget && e.relatedTarget.closest('#formatToolbar')) {
+                return;
+            }
+            
             if (window.editor) {
                 window.editor.hideToolbar();
             }
