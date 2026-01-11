@@ -114,7 +114,38 @@
 
     <!-- Task Board -->
     <main class="task-board" id="taskBoard">
-        <!-- Task boxes will be dynamically added here -->
+        <!-- To Do Column -->
+        <div class="kanban-column" data-status="todo">
+            <div class="column-header">
+                <h2 class="column-title">To Do</h2>
+                <span class="task-count">0</span>
+            </div>
+            <div class="column-tasks" id="todoTasks">
+                <!-- Tasks with status="todo" go here -->
+            </div>
+        </div>
+        
+        <!-- Doing Column -->
+        <div class="kanban-column" data-status="doing">
+            <div class="column-header">
+                <h2 class="column-title">Doing</h2>
+                <span class="task-count">0</span>
+            </div>
+            <div class="column-tasks" id="doingTasks">
+                <!-- Tasks with status="doing" go here -->
+            </div>
+        </div>
+        
+        <!-- Done Column -->
+        <div class="kanban-column" data-status="done">
+            <div class="column-header">
+                <h2 class="column-title">Done</h2>
+                <span class="task-count">0</span>
+            </div>
+            <div class="column-tasks" id="doneTasks">
+                <!-- Tasks with status="done" go here -->
+            </div>
+        </div>
     </main>
 
     <!-- Profile Modal -->
@@ -155,7 +186,7 @@
             </div>
             <div class="modal-body">
                 <h3>Getting Started</h3>
-                <p>Action Board helps you organize your tasks visually. Here's how to use it:</p>
+                <p>Action Board helps you organize your tasks visually using a Kanban-style board. Here's how to use it:</p>
                 
                 <h4>Creating Profiles</h4>
                 <ul>
@@ -166,11 +197,19 @@
                 
                 <h4>Managing Tasks</h4>
                 <ul>
-                    <li>Click "Add Task" to create a new task box</li>
-                    <li>Drag task boxes to reposition them on the board</li>
+                    <li>Click "Add Task" to create a new task in the "To Do" list</li>
+                    <li>Drag tasks between columns to change their status (To Do → Doing → Done)</li>
                     <li>Click on a task to edit its content</li>
                     <li>Use the formatting toolbar to style your text</li>
                     <li>Click the color buttons to change task box colors</li>
+                    <li>Click the delete button (×) on any task to remove it</li>
+                </ul>
+                
+                <h4>Task Status</h4>
+                <ul>
+                    <li><strong>To Do:</strong> Tasks that need to be completed</li>
+                    <li><strong>Doing:</strong> Tasks currently in progress</li>
+                    <li><strong>Done:</strong> Completed tasks</li>
                 </ul>
                 
                 <h4>Text Formatting</h4>
@@ -179,11 +218,6 @@
                     <li>Create bullet lists and numbered lists</li>
                     <li>Add headings (H1, H2, H3)</li>
                     <li>Change text color</li>
-                </ul>
-                
-                <h4>Deleting Tasks</h4>
-                <ul>
-                    <li>Click the delete button (×) on any task box to remove it</li>
                 </ul>
                 
                 <h4>Export & Import</h4>

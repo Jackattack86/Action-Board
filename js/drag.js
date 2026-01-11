@@ -13,6 +13,11 @@ class DragManager {
         this.offsetX = 0;
         this.offsetY = 0;
         this.taskBoard = document.getElementById('taskBoard');
+        this.columns = {
+            todo: document.getElementById('todoTasks'),
+            doing: document.getElementById('doingTasks'),
+            done: document.getElementById('doneTasks')
+        };
     }
 
     /**
@@ -56,28 +61,23 @@ class DragManager {
 
         e.preventDefault();
 
-        // Get task board bounds
-        const boardRect = this.taskBoard.getBoundingClientRect();
+        // Hide dragged element temporarily to detect what's underneath
+        this.draggedElement.style.display = 'none';
+        const elementBelow = document.elementFromPoint(e.clientX, e.clientY);
+        this.draggedElement.style.display = '';
+
+        // Find which column we're over
+        const columnBelow = elementBelow?.closest('.column-tasks');
         
-        // Calculate new position relative to task board
-        let newX = e.clientX - boardRect.left - this.offsetX;
-        let newY = e.clientY - boardRect.top - this.offsetY;
-
-        // Constrain to task board bounds
-        const elementWidth = this.draggedElement.offsetWidth;
-        const elementHeight = this.draggedElement.offsetHeight;
-        const boardWidth = this.taskBoard.scrollWidth;
-        const boardHeight = this.taskBoard.scrollHeight;
-
-        // Allow some overflow for better UX
-        const overflow = 20;
-
-        newX = clamp(newX, -overflow, boardWidth - elementWidth + overflow);
-        newY = clamp(newY, -overflow, boardHeight - elementHeight + overflow);
-
-        // Update element position
-        this.draggedElement.style.left = `${newX}px`;
-        this.draggedElement.style.top = `${newY}px`;
+        // Remove drag-over class from all columns
+        Object.values(this.columns).forEach(col => {
+            col.classList.remove('drag-over');
+        });
+        
+        // Add drag-over class to current column
+        if (columnBelow) {
+            columnBelow.classList.add('drag-over');
+        }
     }
 
     /**
@@ -90,15 +90,32 @@ class DragManager {
         if (this.draggedElement) {
             this.draggedElement.classList.remove('dragging');
             
-            // Get final position
-            const x = parseInt(this.draggedElement.style.left, 10) || 0;
-            const y = parseInt(this.draggedElement.style.top, 10) || 0;
+            // Find which column the task was dropped in
+            const rect = this.draggedElement.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
             
-            // Update task position in storage
-            if (this.draggedTask) {
-                taskManager.updateTaskPosition(this.draggedTask.id, x, y);
+            // Temporarily hide to detect element below
+            this.draggedElement.style.display = 'none';
+            const elementBelow = document.elementFromPoint(centerX, centerY);
+            this.draggedElement.style.display = '';
+            
+            const columnBelow = elementBelow?.closest('.column-tasks');
+            
+            // Update task status if moved to different column
+            if (columnBelow && this.draggedTask) {
+                const newStatus = columnBelow.id.replace('Tasks', ''); // 'todo', 'doing', or 'done'
+                
+                if (newStatus !== this.draggedTask.status) {
+                    taskManager.updateTaskStatus(this.draggedTask.id, newStatus);
+                }
             }
         }
+
+        // Clean up
+        Object.values(this.columns).forEach(col => {
+            col.classList.remove('drag-over');
+        });
 
         // Reset state
         this.isDragging = false;

@@ -11,6 +11,11 @@ class TaskManager {
         this.currentTask = null;
         this.selectedColor = '#ffffff';
         this.taskBoard = document.getElementById('taskBoard');
+        this.columns = {
+            todo: document.getElementById('todoTasks'),
+            doing: document.getElementById('doingTasks'),
+            done: document.getElementById('doneTasks')
+        };
         this.zIndexCounter = 100;
         this.init();
     }
@@ -72,9 +77,17 @@ class TaskManager {
         if (profileManager.hasCurrentProfile()) {
             const profileId = profileManager.getCurrentProfile().id;
             this.tasks = storage.getTasksByProfile(profileId);
+            
+            // Migration: Set default status for existing tasks without status
             this.tasks.forEach(task => {
+                if (!task.status) {
+                    task.status = 'todo';
+                    storage.updateTask(task);
+                }
                 this.renderTask(task);
             });
+            
+            this.updateTaskCounts();
         }
     }
 
@@ -82,7 +95,9 @@ class TaskManager {
      * Clear all tasks from the board
      */
     clearTasks() {
-        this.taskBoard.innerHTML = '';
+        Object.values(this.columns).forEach(column => {
+            column.innerHTML = '';
+        });
         this.tasks = [];
     }
 
@@ -96,18 +111,17 @@ class TaskManager {
         }
 
         const profileId = profileManager.getCurrentProfile().id;
-        const dimensions = getDefaultTaskDimensions();
-        const position = getDefaultTaskPosition(this.taskBoard);
 
         const task = {
             id: generateId(),
             profileId: profileId,
             title: 'Task',
             content: '',
-            x: position.x,
-            y: position.y,
-            width: dimensions.width,
-            height: dimensions.height,
+            status: 'todo',  // Default to To Do
+            x: 0,  // Deprecated but kept for backward compatibility
+            y: 0,  // Deprecated but kept for backward compatibility
+            width: 0,  // Deprecated but kept for backward compatibility
+            height: 0,  // Deprecated but kept for backward compatibility
             color: this.selectedColor,
             createdAt: getCurrentTimestamp(),
             lastModified: getCurrentTimestamp()
@@ -116,6 +130,7 @@ class TaskManager {
         if (storage.addTask(task)) {
             this.tasks.push(task);
             this.renderTask(task);
+            this.updateTaskCounts();
             profileManager.updateLastModified();
             showToast('Task created', 'success');
         } else {
@@ -131,10 +146,8 @@ class TaskManager {
         const box = document.createElement('div');
         box.className = 'task-box';
         box.dataset.taskId = task.id;
-        box.style.left = `${task.x}px`;
-        box.style.top = `${task.y}px`;
-        box.style.width = `${task.width}px`;
-        box.style.minHeight = `${task.height}px`;
+        box.dataset.status = task.status;
+        // Use flexbox layout instead of absolute positioning
         box.style.backgroundColor = task.color;
         box.style.zIndex = this.zIndexCounter++;
 
@@ -276,7 +289,11 @@ class TaskManager {
         box.appendChild(content);
         box.appendChild(resizeHandle);
 
-        this.taskBoard.appendChild(box);
+        // Append to correct column based on task status
+        const column = this.columns[task.status] || this.columns.todo;
+        if (column) {
+            column.appendChild(box);
+        }
     }
 
     /**
@@ -401,6 +418,50 @@ class TaskManager {
     }
 
     /**
+     * Update task status
+     * @param {string} taskId - Task ID
+     * @param {string} newStatus - New status ('todo', 'doing', or 'done')
+     */
+    updateTaskStatus(taskId, newStatus) {
+        const task = this.getTaskById(taskId);
+        if (task && ['todo', 'doing', 'done'].includes(newStatus)) {
+            task.status = newStatus;
+            task.lastModified = getCurrentTimestamp();
+            storage.updateTask(task);
+            profileManager.updateLastModified();
+            
+            // Move task to new column
+            const box = document.querySelector(`.task-box[data-task-id="${taskId}"]`);
+            if (box) {
+                const newColumn = this.columns[newStatus];
+                if (newColumn) {
+                    newColumn.appendChild(box);
+                    box.dataset.status = newStatus;
+                    this.updateTaskCounts();
+                }
+            }
+        }
+    }
+
+    /**
+     * Update task counts in column headers
+     */
+    updateTaskCounts() {
+        const counts = {
+            todo: this.tasks.filter(t => t.status === 'todo').length,
+            doing: this.tasks.filter(t => t.status === 'doing').length,
+            done: this.tasks.filter(t => t.status === 'done').length
+        };
+        
+        Object.keys(counts).forEach(status => {
+            const countEl = document.querySelector(`.kanban-column[data-status="${status}"] .task-count`);
+            if (countEl) {
+                countEl.textContent = counts[status];
+            }
+        });
+    }
+
+    /**
      * Delete a task
      * @param {string} taskId - Task ID to delete
      */
@@ -424,6 +485,7 @@ class TaskManager {
                         this.currentTask = null;
                     }
                     
+                    this.updateTaskCounts();
                     profileManager.updateLastModified();
                     showToast('Task deleted', 'success');
                 } else {
