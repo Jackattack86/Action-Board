@@ -201,9 +201,8 @@ class TaskManager {
         // Content events
         content.addEventListener('focus', () => {
             this.selectTask(task.id);
-            if (window.editor) {
-                window.editor.showToolbar();
-            }
+            // Show toolbar with retry mechanism in case editor is not yet initialized
+            this.showToolbarWithRetry();
         });
 
         content.addEventListener('blur', (e) => {
@@ -452,6 +451,32 @@ class TaskManager {
         // Update current task color if selected
         if (this.currentTask) {
             this.updateTaskColor(this.currentTask.id, color);
+        }
+    }
+
+    /**
+     * Show toolbar with retry mechanism
+     * Handles the case where editor might not be initialized yet
+     */
+    showToolbarWithRetry() {
+        if (window.editor) {
+            window.editor.showToolbar();
+        } else {
+            // Retry a few times with increasing delay
+            let retries = 0;
+            const maxRetries = 5;
+            const retryDelay = 50; // milliseconds
+            
+            const retry = () => {
+                if (window.editor) {
+                    window.editor.showToolbar();
+                } else if (retries < maxRetries) {
+                    retries++;
+                    setTimeout(retry, retryDelay * retries);
+                }
+            };
+            
+            retry();
         }
     }
 

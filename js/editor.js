@@ -161,7 +161,14 @@ class EditorManager {
     }
 }
 
-// Create global editor manager instance after DOM is ready
+// Create global editor manager instance immediately
+// The initialization will be handled by the DOMContentLoaded event
+window.editor = new EditorManager();
+
+// Initialize editor after DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-    window.editor = new EditorManager();
+    // Any additional initialization that requires DOM to be ready
+    if (window.editor) {
+        window.editor.init();
+    }
 });
