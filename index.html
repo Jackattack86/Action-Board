@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action Board - Task Management</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="app-title">Action Board</h1>
+            <div class="profile-display">
+                <span class="profile-label">Profile:</span>
+                <span id="currentProfileName" class="profile-name">No profile selected</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <button id="profileBtn" class="btn btn-secondary" aria-label="Manage profiles">
+                <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 8a3 3 0 100-6 3 3 0 000 6zm0-5a2 2 0 110 4 2 2 0 010-4zm0 7c-3.314 0-6 1.343-6 3v1h12v-1c0-1.657-2.686-3-6-3z"/>
+                </svg>
+                Profiles
+            </button>
+            <button id="helpBtn" class="btn btn-secondary" aria-label="Help">
+                <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 0a8 8 0 100 16A8 8 0 008 0zm0 14A6 6 0 118 2a6 6 0 010 12zm1-9h-2v2h2V5zm0 3h-2v4h2V8z"/>
+                </svg>
+                Help
+            </button>
+        </div>
+    </header>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <button id="addTaskBtn" class="btn btn-primary" aria-label="Add new task">
+            <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 0a1 1 0 011 1v6h6a1 1 0 110 2H9v6a1 1 0 11-2 0V9H1a1 1 0 110-2h6V1a1 1 0 011-1z"/>
+            </svg>
+            Add Task
+        </button>
+        <div class="toolbar-divider"></div>
+        <div class="color-picker">
+            <button class="color-btn" data-color="#ffffff" style="background-color: #ffffff; border: 1px solid #ccc;" aria-label="White"></button>
+            <button class="color-btn" data-color="#fff9c4" style="background-color: #fff9c4;" aria-label="Yellow"></button>
+            <button class="color-btn" data-color="#c8e6c9" style="background-color: #c8e6c9;" aria-label="Green"></button>
+            <button class="color-btn" data-color="#bbdefb" style="background-color: #bbdefb;" aria-label="Blue"></button>
+            <button class="color-btn" data-color="#f8bbd0" style="background-color: #f8bbd0;" aria-label="Pink"></button>
+            <button class="color-btn" data-color="#e1bee7" style="background-color: #e1bee7;" aria-label="Purple"></button>
+            <button class="color-btn" data-color="#ffccbc" style="background-color: #ffccbc;" aria-label="Orange"></button>
+        </div>
+        <div class="toolbar-divider"></div>
+        <button id="exportBtn" class="btn btn-secondary" aria-label="Export data">
+            <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 0L3 5h2.5v6h3V5H11L8 0zm-6 13v2h12v-2H2z"/>
+            </svg>
+            Export
+        </button>
+        <button id="importBtn" class="btn btn-secondary" aria-label="Import data">
+            <svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 11l5-5h-2.5V0h-3v6H3l5 5zm6 1H2v2h12v-2z"/>
+            </svg>
+            Import
+        </button>
+        <input type="file" id="importFile" accept=".json" style="display: none;">
+    </div>
+
+    <!-- Text Formatting Toolbar (shown when editing) -->
+    <div id="formatToolbar" class="format-toolbar hidden">
+        <button class="format-btn" data-command="bold" aria-label="Bold">
+            <strong>B</strong>
+        </button>
+        <button class="format-btn" data-command="italic" aria-label="Italic">
+            <em>I</em>
+        </button>
+        <button class="format-btn" data-command="underline" aria-label="Underline">
+            <u>U</u>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button class="format-btn" data-command="insertUnorderedList" aria-label="Bullet list">
+            <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M2 4a1 1 0 100-2 1 1 0 000 2zm3 0h9a1 1 0 100-2H5a1 1 0 100 2zm-3 4a1 1 0 100-2 1 1 0 000 2zm3 0h9a1 1 0 100-2H5a1 1 0 100 2zm-3 4a1 1 0 100-2 1 1 0 000 2zm3 0h9a1 1 0 100-2H5a1 1 0 100 2z"/>
+            </svg>
+        </button>
+        <div class="toolbar-divider"></div>
+        <select id="headingSelect" class="heading-select" aria-label="Heading">
+            <option value="p">Normal</option>
+            <option value="h1">Heading 1</option>
+            <option value="h2">Heading 2</option>
+            <option value="h3">Heading 3</option>
+        </select>
+        <div class="toolbar-divider"></div>
+        <input type="color" id="textColor" class="color-input" value="#000000" aria-label="Text color">
+    </div>
+
+    <!-- Task Board -->
+    <main class="task-board" id="taskBoard">
+        <!-- Task boxes will be dynamically added here -->
+    </main>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Manage Profiles</h2>
+                <button id="closeProfileModal" class="modal-close" aria-label="Close modal">
+                    <svg class="icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 8.586l3.293-3.293a1 1 0 111.414 1.414L11.414 10l3.293 3.293a1 1 0 01-1.414 1.414L10 11.414l-3.293 3.293a1 1 0 01-1.414-1.414L8.586 10 5.293 6.707a1 1 0 111.414-1.414L10 8.586z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="profile-create">
+                    <input type="text" id="newProfileName" class="input" placeholder="Enter profile name" maxlength="50">
+                    <button id="createProfileBtn" class="btn btn-primary">Create Profile</button>
+                </div>
+                <div id="profileList" class="profile-list">
+                    <!-- Profiles will be dynamically listed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content help-modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Help</h2>
+                <button id="closeHelpModal" class="modal-close" aria-label="Close modal">
+                    <svg class="icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 8.586l3.293-3.293a1 1 0 111.414 1.414L11.414 10l3.293 3.293a1 1 0 01-1.414 1.414L10 11.414l-3.293 3.293a1 1 0 01-1.414-1.414L8.586 10 5.293 6.707a1 1 0 111.414-1.414L10 8.586z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <h3>Getting Started</h3>
+                <p>Action Board helps you organize your tasks visually. Here's how to use it:</p>
+                
+                <h4>Creating Profiles</h4>
+                <ul>
+                    <li>Click the "Profiles" button to create a new profile</li>
+                    <li>Each profile keeps its own set of tasks separate</li>
+                    <li>Switch between profiles to manage different projects</li>
+                </ul>
+                
+                <h4>Managing Tasks</h4>
+                <ul>
+                    <li>Click "Add Task" to create a new task box</li>
+                    <li>Drag task boxes to reposition them on the board</li>
+                    <li>Click on a task to edit its content</li>
+                    <li>Use the formatting toolbar to style your text</li>
+                    <li>Click the color buttons to change task box colors</li>
+                </ul>
+                
+                <h4>Text Formatting</h4>
+                <ul>
+                    <li><strong>Bold</strong>, <em>Italic</em>, <u>Underline</u></li>
+                    <li>Create bullet lists</li>
+                    <li>Add headings (H1, H2, H3)</li>
+                    <li>Change text color</li>
+                </ul>
+                
+                <h4>Deleting Tasks</h4>
+                <ul>
+                    <li>Click the delete button (×) on any task box to remove it</li>
+                </ul>
+                
+                <h4>Export & Import</h4>
+                <ul>
+                    <li>Export your data to backup or share</li>
+                    <li>Import previously exported data to restore</li>
+                </ul>
+                
+                <h4>Data Persistence</h4>
+                <p>All your data is automatically saved to your browser's local storage. Your tasks and profiles will be available when you return.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content confirm-modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="confirmTitle">Confirm</h2>
+                <button id="closeConfirmModal" class="modal-close" aria-label="Close modal">
+                    <svg class="icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 8.586l3.293-3.293a1 1 0 111.414 1.414L11.414 10l3.293 3.293a1 1 0 01-1.414 1.414L10 11.414l-3.293 3.293a1 1 0 01-1.414-1.414L8.586 10 5.293 6.707a1 1 0 111.414-1.414L10 8.586z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Are you sure?</p>
+                <div class="modal-actions">
+                    <button id="confirmCancel" class="btn btn-secondary">Cancel</button>
+                    <button id="confirmOk" class="btn btn-danger">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/utils.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/task.js"></script>
+    <script src="js/drag.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
