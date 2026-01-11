@@ -106,19 +106,52 @@ class EditorManager {
     }
 
     /**
+     * Save current selection range
+     * @returns {Range|null} Saved range or null
+     */
+    saveSelection() {
+        const selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+            return selection.getRangeAt(0).cloneRange();
+        }
+        return null;
+    }
+
+    /**
+     * Restore saved selection range
+     * @param {Range} range - Range to restore
+     */
+    restoreSelection(range) {
+        if (!range) return;
+        
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
+    /**
      * Execute a formatting command
      * @param {string} command - Command to execute
      */
     executeCommand(command) {
+        // Save the current selection before focus is lost
+        const savedRange = this.saveSelection();
+        
+        // Get the currently focused contentEditable element
+        const activeElement = document.activeElement;
+        
         // Execute the formatting command
         document.execCommand(command, false, null);
-        this.updateButtonStates();
         
-        // Refocus the active contentEditable element to keep it focused
-        const activeElement = document.activeElement;
+        // Restore the selection
+        this.restoreSelection(savedRange);
+        
+        // Refocus the contentEditable element
         if (activeElement && activeElement.isContentEditable) {
             activeElement.focus();
         }
+        
+        this.updateButtonStates();
     }
 
     /**
