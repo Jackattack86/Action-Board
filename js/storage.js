@@ -253,6 +253,19 @@ class StorageManager {
     }
 
     /**
+     * Get next order value for a new task in a column
+     * @param {string} profileId - Profile ID
+     * @param {string} status - Task status ('todo', 'doing', or 'done')
+     * @returns {number} Next order value
+     */
+    getNextOrder(profileId, status) {
+        const tasks = this.getTasksByProfile(profileId)
+            .filter(t => t.status === status);
+        const maxOrder = tasks.reduce((max, t) => Math.max(max, t.order || 0), 0);
+        return maxOrder + 1000;
+    }
+
+    /**
      * Export all data
      * @returns {Object} All application data
      */

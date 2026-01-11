@@ -349,7 +349,8 @@ body {
 }
 
 .column-tasks.drag-over {
-    background-color: rgba(37, 99, 235, 0.05);
+    background-color: rgba(37, 99, 235, 0.08);
+    border: 2px dashed var(--primary-color);
 }
 
 /* ========================================
@@ -376,6 +377,43 @@ body {
     opacity: 0.8;
     box-shadow: var(--shadow-xl);
     z-index: 1000;
+}
+
+/* Drag clone - follows cursor */
+.task-box.drag-clone {
+    position: fixed;
+    z-index: 9999;
+    opacity: 0.9;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+    transform: rotate(2deg);
+    pointer-events: none;
+}
+
+/* Original element while dragging */
+.task-box.dragging-original {
+    opacity: 0.3;
+}
+
+/* Drop indicator */
+.drop-indicator {
+    position: fixed;
+    height: 3px;
+    background-color: var(--primary-color);
+    border-radius: 2px;
+    z-index: 9998;
+    pointer-events: none;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3);
+    transition: all 0.1s ease;
+}
+
+.drop-indicator.hidden {
+    display: none;
+}
+
+/* Task being hovered during drag */
+.task-box.drag-over {
+    transform: scale(1.02);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
 }
 
 .task-box.selected {

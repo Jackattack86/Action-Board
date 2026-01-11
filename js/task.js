@@ -78,13 +78,27 @@ class TaskManager {
             const profileId = profileManager.getCurrentProfile().id;
             this.tasks = storage.getTasksByProfile(profileId);
             
-            // Migration: Set default status for existing tasks without status
-            this.tasks.forEach(task => {
+            // Migration: Set default status and order for existing tasks
+            this.tasks.forEach((task, index) => {
                 if (!task.status) {
                     task.status = 'todo';
+                }
+                if (task.order === undefined || task.order === null) {
+                    task.order = index * 1000;
                     storage.updateTask(task);
                 }
                 this.renderTask(task);
+            });
+            
+            // Sort tasks in each column by order
+            Object.values(this.columns).forEach(column => {
+                const tasks = Array.from(column.querySelectorAll('.task-box'));
+                tasks.sort((a, b) => {
+                    const taskA = this.getTaskById(a.dataset.taskId);
+                    const taskB = this.getTaskById(b.dataset.taskId);
+                    return (taskA?.order || 0) - (taskB?.order || 0);
+                });
+                tasks.forEach(task => column.appendChild(task));
             });
             
             this.updateTaskCounts();
@@ -112,12 +126,16 @@ class TaskManager {
 
         const profileId = profileManager.getCurrentProfile().id;
 
+        // Get next order value for the column
+        const nextOrder = storage.getNextOrder(profileId, 'todo');
+        
         const task = {
             id: generateId(),
             profileId: profileId,
             title: 'Task',
             content: '',
             status: 'todo',  // Default to To Do
+            order: nextOrder,  // Position within column
             x: 0,  // Deprecated but kept for backward compatibility
             y: 0,  // Deprecated but kept for backward compatibility
             width: 0,  // Deprecated but kept for backward compatibility
@@ -441,6 +459,80 @@ class TaskManager {
                 }
             }
         }
+    }
+
+    /**
+     * Reorder tasks - move task to new status and position
+     * @param {string} taskId - Task ID to reorder
+     * @param {string} newStatus - New status ('todo', 'doing', or 'done')
+     * @param {number} newIndex - New index position within column
+     */
+    reorderTasks(taskId, newStatus, newIndex) {
+        const task = this.getTaskById(taskId);
+        if (!task) return;
+
+        const oldStatus = task.status;
+        
+        // Update task status
+        task.status = newStatus;
+        task.lastModified = getCurrentTimestamp();
+        
+        // Get all tasks in new status, sorted by order (excluding the moved task)
+        const newStatusTasks = this.tasks
+            .filter(t => t.status === newStatus && t.id !== taskId)
+            .sort((a, b) => (a.order || 0) - (b.order || 0));
+        
+        // Insert task at new position
+        newStatusTasks.splice(newIndex, 0, task);
+        
+        // Update order values for new status tasks
+        newStatusTasks.forEach((t, index) => {
+            t.order = index * 1000;  // Use 1000 increments for easy insertion
+            t.lastModified = getCurrentTimestamp();
+            storage.updateTask(t);
+        });
+
+        // Update old status tasks if status changed
+        if (oldStatus !== newStatus) {
+            const oldStatusTasks = this.tasks
+                .filter(t => t.status === oldStatus)
+                .sort((a, b) => (a.order || 0) - (b.order || 0));
+            
+            oldStatusTasks.forEach((t, index) => {
+                t.order = index * 1000;
+                t.lastModified = getCurrentTimestamp();
+                storage.updateTask(t);
+            });
+        }
+        
+        profileManager.updateLastModified();
+        
+        // Re-render the affected columns
+        this.reRenderColumn(oldStatus);
+        this.reRenderColumn(newStatus);
+        this.updateTaskCounts();
+    }
+
+    /**
+     * Re-render a specific column
+     * @param {string} status - Status of column to re-render
+     */
+    reRenderColumn(status) {
+        const column = this.columns[status];
+        if (!column) return;
+
+        // Get tasks for this column, sorted by order
+        const columnTasks = this.tasks
+            .filter(t => t.status === status)
+            .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+        // Clear column
+        column.innerHTML = '';
+
+        // Re-render tasks in order
+        columnTasks.forEach(task => {
+            this.renderTask(task);
+        });
     }
 
     /**
