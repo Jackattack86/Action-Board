@@ -69,10 +69,14 @@ class EditorManager {
         const fontSelect = document.getElementById('fontSelect');
         if (fontSelect) {
             fontSelect.addEventListener('mousedown', (e) => {
-                e.preventDefault();
                 // Store current selection before opening dropdown
                 this.savedSelection = this.saveSelection();
                 this.savedActiveElement = document.activeElement;
+                
+                // Allow the dropdown to open by focusing it in the next tick
+                setTimeout(() => {
+                    fontSelect.focus();
+                }, 0);
             });
 
             fontSelect.addEventListener('focus', (e) => {
